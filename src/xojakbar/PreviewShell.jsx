@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { HashRouter, Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {
   FiHeart,
   FiUser,
@@ -683,9 +683,18 @@ function PreviewFooter() {
   )
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 export function PreviewShell() {
   return (
     <HashRouter>
+      <ScrollToTop />
       <AuthProvider>
         <div className="flex min-h-screen flex-col">
           <Header />

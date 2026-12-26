@@ -85,7 +85,11 @@ function ProfileModalBody({ user, onClose, initialTab = 'profile' }) {
       open
       onClose={onClose}
       title="Профиль пользователя"
-      subtitle="Длина пароля не менее 6 символов"
+      subtitle={
+        tab === 'password'
+          ? 'Длина пароля не менее 6 символов'
+          : 'Редактирование контактных данных'
+      }
       maxWidth={560}
       labelledBy="xo-profile-title"
     >
@@ -215,6 +219,16 @@ function ProfileModalBody({ user, onClose, initialTab = 'profile' }) {
             </>
           ) : (
             <>
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                value={user?.email || ''}
+                readOnly
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
               <PasswordInput
                 id="xo-prof-cur-pass"
                 name="currentPassword"

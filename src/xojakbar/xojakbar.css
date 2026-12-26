@@ -22,6 +22,7 @@
   --xo-font-body: 'Open Sans', system-ui, -apple-system, sans-serif;
 }
 
+@layer components {
 .xo-scope {
   font-family: var(--xo-font-body);
   color: var(--xo-navy);
@@ -514,6 +515,7 @@
   border-width: 2px;
   border-color: rgba(255, 255, 255, 0.35);
   border-top-color: #ffffff;
+}
 }
 
 @keyframes xoFadeIn {

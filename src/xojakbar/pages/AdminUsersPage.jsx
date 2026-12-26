@@ -483,6 +483,8 @@ function AdminUsersInner({ basePath = '/admin/users', useUrlParams = false }) {
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#33394F]/45"
           />
           <input
+            id="xo-admin-users-search"
+            name="search"
             type="search"
             value={search}
             onChange={(e) => {

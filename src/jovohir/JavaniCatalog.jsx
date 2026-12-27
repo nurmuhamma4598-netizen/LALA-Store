@@ -18,17 +18,13 @@ import {
   priceLimit,
   matches,
   ageLabel,
+  sameId,
+  categoryRows,
+  colorLabel,
+  colorSwatch,
 } from "./JavaniModel";
 import { JavaniProductCard } from "./JavaniProductCard";
 
-const swatches = {
-  белого: "#fff",
-  голубого: "#9dcaed",
-  жёлтого: "#ffda67",
-  зелёного: "#91b398",
-  розового: "#efb0bf",
-  серого: "#b1b5c0",
-};
 function Group({ title, children, open = true }) {
   return (
     <details open={open}>
@@ -122,7 +118,12 @@ export function JavaniCatalog({ products, categories, card }) {
     else next.set(k, v);
     set(next, { replace: true, state: { filterUpdate: true } });
   }
-  const category = categories.find((c) => c.id == get("category"));
+  const category = categories.find((c) => sameId(c.id, get("category")));
+  const colors = new Map();
+  for (const { color, colorHex } of products) {
+    if (color && (!colors.has(color) || colorHex))
+      colors.set(color, colorSwatch(color, colorHex));
+  }
   const search = useLocation().pathname === "/search";
   const title = search ? "Результаты поиска" : category?.name || "Каталог";
   const list = filterProducts(products, categories, params);
@@ -145,7 +146,7 @@ export function JavaniCatalog({ products, categories, card }) {
           ? ageLabel(value)
           : key === "size"
             ? "Размер " + value
-            : "Оттенки " + value;
+            : colorLabel(value);
       applied.push([key, text, values.filter((v) => v !== value).join(",")]);
     }
   }
@@ -157,7 +158,7 @@ export function JavaniCatalog({ products, categories, card }) {
           <label key={value} className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
-              aria-label={k === "color" ? "Оттенки " + value : value}
+              aria-label={k === "color" ? colorLabel(value) : value}
               className="size-4 accent-[#343b52]"
               checked={selected.includes(value)}
               onChange={(e) =>
@@ -172,8 +173,11 @@ export function JavaniCatalog({ products, categories, card }) {
             />
             {k === "color" ? (
               <>
-                <span>Оттенки {value}</span>
-                <i style={{ background: swatches[value] }} />
+                <span>{colorLabel(value)}</span>
+                <i
+                  aria-hidden="true"
+                  style={{ background: colors.get(value) }}
+                />
               </>
             ) : k === "age" ? (
               ageLabel(value)
@@ -220,7 +224,7 @@ export function JavaniCatalog({ products, categories, card }) {
           className={
             "filters " +
             (mobile
-              ? "fixed inset-0 bg-white z-40 overflow-y-auto px-4 pb-10"
+              ? "fixed inset-0 bg-white z-40 overflow-y-auto px-4"
               : "hidden md:block")
           }
         >
@@ -243,18 +247,12 @@ export function JavaniCatalog({ products, categories, card }) {
               onChange={(e) => update("category", e.target.value)}
             >
               <option value="">Все разделы</option>
-              {categories
-                .filter((c) => !c.parentId)
-                .flatMap((c) => [
-                  c,
-                  ...categories.filter((d) => d.parentId === c.id),
-                ])
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.parentId ? "— " : ""}
-                    {c.name}
-                  </option>
-                ))}
+              {categoryRows(categories).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.parentId != null ? "— " : ""}
+                  {c.name}
+                </option>
+              ))}
             </select>
           </Group>
           <Group title="Цена">
@@ -304,7 +302,7 @@ export function JavaniCatalog({ products, categories, card }) {
             </div>
           </Group>
           <Group title="Цвета">
-            {checks("color", [...new Set(products.map((p) => p.color))].sort())}
+            {checks("color", [...colors.keys()].sort())}
           </Group>
           <Group title="Размер">
             {checks(
@@ -315,11 +313,11 @@ export function JavaniCatalog({ products, categories, card }) {
             )}
           </Group>
           <Group title="Возраст">{checks("age", ages)}</Group>
-          <div className="filter-actions sticky md:static bottom-0 bg-white py-3 flex gap-2">
+          <div className="filter-actions sticky md:static bottom-0 bg-white pt-3 md:pb-3 flex gap-2">
             <button onClick={reset} className="yellow grow px-4">
               Сбросить
             </button>
-            <button className="yellow grow md:hidden!" onClick={closeFilters}>
+            <button className="yellow grow md:hidden" onClick={closeFilters}>
               Показать ({list.length})
             </button>
           </div>
@@ -395,7 +393,7 @@ export function JavaniCatalog({ products, categories, card }) {
           ) : (
             <div
               className={
-                "products grid gap-x-4 gap-y-7 " +
+                "products grid md:gap-x-4 md:gap-y-7 " +
                 (view === "list"
                   ? "rows"
                   : view === "large"

@@ -7,6 +7,12 @@ import {
   deletionError,
   catalogParams,
   categoryChangeError,
+  sameId,
+  categoryRows,
+  orderedCategories,
+  colorSwatch,
+  colorLabel,
+  inCategory,
 } from "./JavaniModel.js";
 const { products, categories } = JSON.parse(
   readFileSync(new URL("./JavaniDb.example.json", import.meta.url)),
@@ -86,4 +92,73 @@ test("Запрет дублей и удаления категорий с тов
   assert.ok(deletionError(categories[0], categories, products));
   assert.ok(deletionError(categories[1], categories, products));
   assert.equal(deletionError(categories[6], categories, products), undefined);
+});
+
+test("Строки и числа из URL сравниваются без потери нулей", () => {
+  assert.ok(sameId("0", 0));
+  assert.ok(!sameId(0, null));
+  assert.ok(!sameId("01", 1));
+  assert.ok(!sameId("null", null));
+  assert.equal(categoryError(categories, "Боди", "2"), undefined);
+  assert.ok(
+    categoryChangeError(
+      "PATCH",
+      "1",
+      { name: "Одежда", parentId: "1" },
+      categories,
+      [],
+    ),
+  );
+});
+
+test("Строковая подкатегория с родителем 0 видна в фильтре и защищена от удаления", () => {
+  const root = { id: 0, name: "Дети" };
+  const child = { id: "kids&sale", parentId: "0", name: "Акции" };
+  const rows = [child, root];
+  const product = { ...products[0], categoryId: child.id };
+  assert.deepEqual(categoryRows(rows), [root, child]);
+  assert.ok(inCategory(product, 0, rows));
+  assert.ok(!inCategory({ ...product, categoryId: "1" }, 0, rows));
+  assert.ok(deletionError(root, rows, []));
+  assert.ok(deletionError(child, rows, [product]));
+  assert.equal(
+    categoryChangeError(
+      "PATCH",
+      child.id,
+      { name: child.name, parentId: 0 },
+      rows,
+      [],
+    ),
+    undefined,
+  );
+  const params = catalogParams("category=kids%26sale", [product], rows);
+  assert.equal(params.get("category"), child.id);
+  assert.deepEqual(filterProducts([product], rows, params), [product]);
+});
+
+test("Порядок категорий не зависит от формата ID", () => {
+  const data = [{ id: "kids" }, { id: "01" }, { id: 0, order: 1.5 }];
+  const sorted = orderedCategories(data);
+  assert.deepEqual(
+    sorted.map((c) => c.id),
+    ["kids", 0, "01"],
+  );
+  assert.deepEqual(
+    sorted.map((c) => c.order),
+    [1, 1.5, 2],
+  );
+  assert.equal(data[0].order, undefined);
+});
+
+test("Палитра покрывает демо-базу и разные формы названий", () => {
+  for (const p of products)
+    assert.match(colorSwatch(p.color), /^#[0-9a-f]{6}$/);
+  assert.equal(colorSwatch("  ЧЁРНЫЙ "), colorSwatch("черного"));
+  assert.equal(colorSwatch("бежевого"), "#e3cfb1");
+  assert.equal(colorSwatch("бежевый"), "#e3cfb1");
+  assert.equal(colorSwatch("синего"), colorSwatch("синий"));
+  assert.equal(colorLabel("голубого"), "Оттенки голубого");
+  assert.equal(colorLabel("чёрный"), "чёрный");
+  assert.equal(colorSwatch("пыльная роза", "#d59a9a"), "#d59a9a");
+  assert.match(colorSwatch("неизвестный", "url(bad)"), /^linear-gradient/);
 });

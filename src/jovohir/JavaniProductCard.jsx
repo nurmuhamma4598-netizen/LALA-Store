@@ -37,7 +37,7 @@ export function JavaniProductCard({
   return (
     <article
       data-stock={unavailable ? "out" : "available"}
-      className="javani product flex flex-col text-center"
+      className="javani product flex text-center"
     >
       <div className="relative">
         <ProductLink
@@ -48,14 +48,7 @@ export function JavaniProductCard({
         </ProductLink>
         <span
           data-available={p.status === "В наличии"}
-          className={
-            "badge " +
-            (unavailable
-              ? "bg-[#fa8583]"
-              : p.status === "На складе"
-                ? "bg-[#8dc8ff]"
-                : "bg-[#d6f96c]")
-          }
+          className="badge"
         >
           {p.status}
         </span>
@@ -79,9 +72,9 @@ export function JavaniProductCard({
           )}
         </div>
       </div>
-      <div className="flex flex-col grow items-center">
+      <div className="product-info flex flex-col grow">
         <ProductLink
-          className="product-name font-bold grow flex items-center"
+          className="product-name grow flex items-center"
           {...openProps}
         >
           {p.name}
@@ -94,7 +87,7 @@ export function JavaniProductCard({
           {p.price.toLocaleString("ru-RU")} ₽<small> / шт</small>
         </b>
         <button
-          className="yellow w-full"
+          className="yellow"
           type="button"
           title={
             !onAdd && !unavailable

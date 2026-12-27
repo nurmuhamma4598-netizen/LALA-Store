@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
-import { categoryChangeError } from "./JavaniModel";
+import { categoryChangeError, orderedCategories, sameId } from "./JavaniModel";
 import { JavaniAdmin } from "./JavaniAdmin";
 import { JavaniCatalog } from "./JavaniCatalog";
 import { JavaniAgeSection } from "./JavaniAgeSection";
@@ -9,6 +9,10 @@ function makeClient(apiBase) {
   return async function api(path, options) {
     const result = await fetch(apiBase + "/" + path, options);
     if (!result.ok) throw Error(result.status);
+    if (options?.method) {
+      // Запись уже подтверждена HTTP-статусом. Тело может быть пустым.
+      return result.status === 204 ? null : result.json().catch(() => null);
+    }
     return result.json();
   };
 }
@@ -44,33 +48,55 @@ export function JavaniRoutes({ apiBase = "/api", card, showSearch = true }) {
       api("categories")
         .then(setCategories)
         .catch(() => {});
-    return () => channel.close();
+    return () => {
+      updates.current = null;
+      channel.close();
+    };
   }, [api]);
 
   useEffect(() => {
     if (!location.state?.filterUpdate) window.scrollTo(0, 0);
   }, [location]);
+  async function refresh() {
+    setCategories(await api("categories"));
+  }
   async function save(method, id, data) {
     // Во время редактирования другая вкладка могла добавить товары или подкатегории.
-    const [latest, items] = await Promise.all([
-      api("categories"),
-      api("products"),
-    ]);
+    let latest, items;
+    try {
+      [latest, items] = await Promise.all([api("categories"), api("products")]);
+    } catch {
+      return "Не удалось проверить данные перед сохранением. Повторите попытку.";
+    }
     setCategories(latest);
     setProducts(items);
     const problem = categoryChangeError(method, id, data, latest, items);
     if (problem) return problem;
-    await api("categories" + (id ? "/" + id : ""), {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
+    const saved = await api(
+      "categories" + (id != null ? "/" + encodeURIComponent(id) : ""),
+      {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      },
+    );
+    // Если повторный GET недоступен, показываем подтверждённое изменение.
+    if (method === "DELETE") {
+      setCategories(latest.filter((c) => !sameId(c.id, id)));
+    } else if (method === "PATCH") {
+      setCategories(
+        latest.map((c) => (sameId(c.id, id) ? { ...c, ...data, ...saved } : c)),
+      );
+    } else if (saved?.id != null) {
+      setCategories([...latest, { ...data, ...saved }]);
+    }
     updates.current?.postMessage("changed");
-    setCategories(await api("categories"));
+    try {
+      await refresh();
+    } catch {
+      return { refreshFailed: true };
+    }
   }
-  const sorted = [...categories].sort(
-    (a, b) => (a.order ?? a.id) - (b.order ?? b.id),
-  );
 
   if (status)
     return (
@@ -110,7 +136,7 @@ export function JavaniRoutes({ apiBase = "/api", card, showSearch = true }) {
               <JavaniCatalog
                 card={card}
                 products={products}
-                categories={sorted}
+                categories={orderedCategories(categories)}
               />
             }
           />
@@ -119,7 +145,12 @@ export function JavaniRoutes({ apiBase = "/api", card, showSearch = true }) {
         <Route
           path="/admin/categories"
           element={
-            <JavaniAdmin products={products} categories={sorted} save={save} />
+            <JavaniAdmin
+              products={products}
+              categories={categories}
+              save={save}
+              refresh={refresh}
+            />
           }
         />
       </Routes>

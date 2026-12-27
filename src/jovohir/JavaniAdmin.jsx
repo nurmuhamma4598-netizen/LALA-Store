@@ -12,10 +12,21 @@ import {
   LuCircleAlert as CircleAlert,
 } from "react-icons/lu";
 
-import { categoryError, deletionError, inCategory } from "./JavaniModel";
+import {
+  categoryError,
+  deletionError,
+  inCategory,
+  sameId,
+  categoryRows,
+  orderedCategories,
+} from "./JavaniModel";
 import { Link } from "react-router-dom";
 
-export function JavaniAdmin({ products, categories, save }) {
+export function JavaniAdmin({ products, categories: data, save, refresh }) {
+  const categories = orderedCategories(data);
+  const siblings = (parentId) =>
+    categories.filter((c) => sameId(c.parentId, parentId));
+  const stale = "Изменения сохранены, но список не удалось обновить.";
   const [edit, setEdit] = useState(null),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -24,7 +35,7 @@ export function JavaniAdmin({ products, categories, save }) {
     products.filter((p) => inCategory(p, c.id, categories)).length;
   function start(c) {
     if (busy) return;
-    if (c && edit !== c && (edit?.id !== c.id || !edit))
+    if (c && edit !== c && (!sameId(edit?.id, c.id) || !edit))
       actions.current.scrollIntoView({ block: "nearest" });
     setEdit(c);
     setMessage("");
@@ -33,15 +44,26 @@ export function JavaniAdmin({ products, categories, save }) {
     if (busy) return;
     setBusy(true);
     try {
-      const error = await save(method, id, data);
-      if (typeof error === "string" && error) {
-        setMessage(error);
+      const result = await save(method, id, data);
+      if (typeof result === "string" && result) {
+        setMessage(result);
         return;
       }
       setEdit(null);
-      setMessage("Изменения сохранены");
+      setMessage(result?.refreshFailed ? stale : "Изменения сохранены");
     } catch {
       setMessage("Ошибка записи. Проверьте подключение к JSON Server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function retryRefresh() {
+    setBusy(true);
+    try {
+      await refresh();
+      setMessage("Список обновлён");
+    } catch {
+      setMessage(stale);
     } finally {
       setBusy(false);
     }
@@ -51,39 +73,26 @@ export function JavaniAdmin({ products, categories, save }) {
     if (busy || edit.remove) return;
     const error = categoryError(categories, edit.name, edit.id);
     if (error) return setMessage(error);
-    change(edit.id ? "PATCH" : "POST", edit.id, {
+    const current = categories.find((c) => sameId(c.id, edit.id));
+    const payload = {
       name: edit.name.trim().replace(/\s+/g, " "),
       parentId: edit.parentId,
-      ...(!edit.id ||
-      categories.find((c) => c.id === edit.id)?.parentId !== edit.parentId
-        ? {
-            order:
-              1 +
-              Math.max(
-                0,
-                ...categories
-                  .filter((c) => c.parentId === edit.parentId)
-                  .map((c) => c.order ?? c.id),
-              ),
-          }
-        : {}),
-    });
+    };
+    if (!current || !sameId(current.parentId, edit.parentId)) {
+      payload.order =
+        1 + Math.max(0, ...siblings(edit.parentId).map((c) => c.order));
+    }
+    change(edit.id != null ? "PATCH" : "POST", edit.id, payload);
   }
   function move(c, direction) {
-    const group = categories.filter((x) => x.parentId === c.parentId);
+    const group = siblings(c.parentId);
     const i = group.indexOf(c) + direction;
-    const rank = (x) => x.order ?? x.id;
-    const first = rank(group[i]),
-      second = group[i + direction]
-        ? rank(group[i + direction])
-        : first + 2 * direction;
+    const first = group[i].order;
+    const second = group[i + direction]?.order ?? first + 2 * direction;
     change("PATCH", c.id, { order: (first + second) / 2 });
   }
-  const roots = categories.filter((c) => !c.parentId);
-  const rows = roots.flatMap((c) => [
-    c,
-    ...categories.filter((d) => d.parentId === c.id),
-  ]);
+  const roots = siblings(null);
+  const rows = categoryRows(categories);
   return (
     <section className="javani wrap categories py-8">
       <div
@@ -134,16 +143,21 @@ export function JavaniAdmin({ products, categories, save }) {
                   disabled={
                     busy ||
                     (edit.id != null &&
-                      categories.some((c) => c.parentId === edit.id))
+                      categories.some((c) => sameId(c.parentId, edit.id)))
                   }
-                  value={edit.parentId || ""}
+                  value={edit.parentId ?? ""}
                   onChange={(e) =>
-                    start({ ...edit, parentId: Number(e.target.value) || null })
+                    start({
+                      ...edit,
+                      parentId:
+                        roots.find((c) => sameId(c.id, e.target.value))?.id ??
+                        null,
+                    })
                   }
                 >
                   <option value="">Основная категория</option>
                   {roots
-                    .filter((c) => c.id !== edit.id)
+                    .filter((c) => !sameId(c.id, edit.id))
                     .map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -179,12 +193,22 @@ export function JavaniAdmin({ products, categories, save }) {
       )}
       {message && (
         <p role="status" className="category-notice">
-          {message === "Изменения сохранены" ? (
+          {message === "Изменения сохранены" ||
+          message === "Список обновлён" ? (
             <CheckCircle2 size={18} />
           ) : (
             <CircleAlert size={18} />
           )}
           {message}
+          {message === stale && refresh && (
+            <button
+              className="underline"
+              disabled={busy}
+              onClick={retryRefresh}
+            >
+              Обновить список
+            </button>
+          )}
         </p>
       )}
       <div className="category-grid">
@@ -194,14 +218,16 @@ export function JavaniAdmin({ products, categories, save }) {
           <span>Действия</span>
         </div>
         {rows.map((c) => {
-          const group = categories.filter((x) => x.parentId === c.parentId);
+          const group = siblings(c.parentId);
           return (
             <div
               key={c.id}
-              className={"category-row " + (c.parentId ? "sub" : "root")}
+              className={
+                "category-row " + (c.parentId != null ? "sub" : "root")
+              }
             >
-              <Link to={"/catalog?category=" + c.id}>
-                {c.parentId ? (
+              <Link to={"/catalog?category=" + encodeURIComponent(c.id)}>
+                {c.parentId != null ? (
                   <CornerDownRight size={16} />
                 ) : (
                   <Folder size={19} />

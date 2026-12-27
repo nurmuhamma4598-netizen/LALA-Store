@@ -1,0 +1,922 @@
+@layer theme, base, components, utilities;
+
+@font-face {
+  font-family: "JavaniMontserrat";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./JavaniMontserratLatin.woff2) format("woff2-variations");
+  unicode-range:
+    U+0, U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BB-2BC, U+2C6,
+    U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+329, U+2009, U+200B,
+    U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033,
+    U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "JavaniMontserrat";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./JavaniMontserratCyrillic.woff2) format("woff2-variations");
+  unicode-range:
+    U+0, U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+
+@font-face {
+  font-family: "JavaniOpenSans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url(./JavaniOpenSansLatin.woff2) format("woff2-variations");
+  unicode-range:
+    U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC,
+    U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014,
+    U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044,
+    U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JavaniOpenSans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url(./JavaniOpenSansCyrillic.woff2) format("woff2-variations");
+  unicode-range:
+    U+0, U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+@layer components {
+  @media (max-width: 767px) {
+    body:has(.javani .filters.fixed) {
+      overflow: hidden;
+    }
+  }
+  .javani .javani-sample-photo {
+    background-image: url("./JavaniProducts.webp");
+  }
+
+  .javani {
+    font:
+      14px/1.45 "JavaniOpenSans",
+      sans-serif;
+    color: #30364b;
+  }
+  .javani h1,
+  .javani h2,
+  .javani b,
+  .javani summary,
+  .javani.product,
+  .javani .yellow {
+    font-family: "JavaniMontserrat", sans-serif;
+  }
+  .javani h1 {
+    font-size: clamp(22px, 2.3vw, 34px);
+    font-weight: 740;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+  }
+  .javani.wrap,
+  .javani .wrap {
+    width: min(92%, 1280px);
+    margin-inline: auto;
+  }
+  .javani button,
+  .javani select {
+    cursor: pointer;
+  }
+  .javani button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .javani a:hover,
+  .javani button:hover:not(:disabled) {
+    color: #95610a;
+  }
+  .javani .yellow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: #fbd363;
+    color: #483710;
+    min-height: 39px;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.025em;
+    border-radius: 50px;
+    transition: background 0.2s;
+  }
+  .javani .yellow:hover:not(:disabled) {
+    background: #ffc539;
+    color: #302d27;
+  }
+  .javani .field {
+    border: 1px solid #d6d9e2;
+    padding: 10px;
+    border-radius: 8px;
+    min-width: 0;
+  }
+
+  .javani {
+    --navy: #30364b;
+    --gold: #fbd363;
+    --stroke: #e6e7eb;
+    --pale: #f6f6f8;
+    --muted: #656b7b;
+  }
+  .javani :focus-visible {
+    outline: 3px solid #536990;
+    outline-offset: 3px;
+  }
+  .javani :disabled {
+    cursor: not-allowed;
+  }
+  .javani .catalog-heading {
+    padding: 28px 0 25px;
+  }
+  .javani .item-count {
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--pale);
+    font-weight: 650;
+    color: #61677a;
+    font-size: 13px;
+  }
+  .javani.search-bar {
+    background: var(--pale);
+    border: 1px solid transparent;
+  }
+  .javani.search-bar:focus-within {
+    background: white;
+    border-color: #e6bd4e;
+    box-shadow: 0 0 0 3px #fff5d9;
+  }
+  .javani.search-bar input {
+    height: 42px;
+    outline: none;
+  }
+  .javani.search-bar input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .javani.search-bar .yellow {
+    margin: 2px;
+    min-height: 38px;
+    font-size: 14px;
+  }
+  .javani .suggestions {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    max-height: min(425px, 55dvh);
+    overflow: auto;
+    background: white;
+    border-radius: 16px;
+    border: 1px solid var(--stroke);
+    padding: 7px;
+    box-shadow: 0 15px 36px #252b441f;
+  }
+  .javani .suggestions [role="option"] {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    cursor: pointer;
+    font-weight: 550;
+  }
+  .javani .suggestions [role="option"]:hover,
+  .javani .suggestions [aria-selected="true"] {
+    background: #fff6de;
+  }
+  .javani .suggestions [aria-disabled="true"] {
+    color: var(--muted);
+    cursor: default;
+  }
+  .javani .filters {
+    font-size: 13px;
+    min-width: 0;
+  }
+  .javani .filter-heading,
+  .javani .view-bar {
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+  }
+  .javani .filter-heading {
+    position: relative;
+    background: var(--gold);
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .javani .view-bar {
+    padding: 0 12px 0 16px;
+    background: var(--pale);
+    font-size: 13px;
+    margin-bottom: 21px;
+  }
+  .javani .view-option {
+    display: grid;
+    place-items: center;
+    color: #727688;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+  .javani .view-option[aria-pressed="true"] {
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 1px 4px #1f29401f;
+  }
+  .javani .filters details {
+    padding: 16px 5px;
+    border-bottom: 1px solid var(--stroke);
+  }
+  .javani .filters summary {
+    list-style: none;
+    font-size: 15px;
+  }
+  .javani .filters summary::-webkit-details-marker {
+    display: none;
+  }
+  .javani .filters details[open] summary {
+    margin-bottom: 12px;
+  }
+  .javani .filters details:not([open]) svg {
+    transform: rotate(-90deg);
+  }
+  .javani .category-select,
+  .javani .price-field {
+    background: var(--pale);
+    border-radius: 8px;
+    padding: 9px 10px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .javani .price-field {
+    color: var(--muted);
+    font-size: 11px;
+    width: 50%;
+  }
+  .javani .price-field input {
+    color: var(--navy);
+    font-size: 14px;
+    display: block;
+    font-weight: 650;
+    appearance: textfield;
+    outline: none;
+  }
+  .javani .price-field:focus-within {
+    box-shadow: 0 0 0 2px #e9b62a;
+  }
+  .javani .price-field input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+  .javani .slider {
+    position: relative;
+    height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  .javani .slider:before {
+    content: "";
+    width: 100%;
+    height: 4px;
+    border-radius: 6px;
+    background: linear-gradient(
+      to right,
+      var(--stroke) var(--start),
+      #edb62e var(--start) var(--stop),
+      var(--stroke) var(--stop)
+    );
+  }
+  .javani .slider input {
+    position: absolute;
+    width: 100%;
+    appearance: none;
+    background: none;
+    pointer-events: none;
+  }
+  .javani .slider input::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 1px 5px #58471957;
+    background: #f8bf29;
+    pointer-events: auto;
+    cursor: grab;
+  }
+  .javani .slider input::-moz-range-thumb {
+    background: #ffbf14;
+    pointer-events: auto;
+    cursor: grab;
+  }
+  .javani .choices {
+    display: grid;
+    gap: 7px;
+  }
+  .javani .choices input {
+    flex-shrink: 0;
+  }
+  .javani .choices.color label {
+    min-height: 23px;
+    overflow-wrap: anywhere;
+  }
+  .javani .choices.color i {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #30364b1c inset;
+    margin-left: auto;
+  }
+  .javani .choices.size,
+  .javani .choices.age {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 12px;
+  }
+  .javani .choices.size label,
+  .javani .choices.age label {
+    position: relative;
+    justify-content: center;
+    min-height: 34px;
+    border: 1px solid var(--stroke);
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .javani .choices.age label {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .javani .choices:not(.color) input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+  }
+  .javani .choices label:has(:checked) {
+    font-weight: 700;
+  }
+  .javani .choices:not(.color) label:has(:checked) {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+  .javani .choices:not(.color) label:hover {
+    border-color: var(--navy);
+  }
+  .javani .choices:not(.color) label:has(:focus-visible) {
+    outline: 2px solid #647697;
+    outline-offset: 2px;
+  }
+  .javani .applied {
+    margin: -5px 0 20px;
+  }
+  .javani .applied button {
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff5d7;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  .javani .applied .clear {
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .javani .empty-symbol {
+    display: grid;
+    place-items: center;
+    width: 70px;
+    height: 70px;
+    background: #fff5d7;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+  }
+  .javani.product {
+    flex-direction: column;
+    font-size: 13px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+  }
+  .javani .photo-frame {
+    border-radius: 12px;
+    background: #f1ede9;
+  }
+  .javani .photo-frame > * {
+    transition: transform 0.35s ease;
+  }
+  .javani.product:hover .photo-frame > * {
+    transform: scale(1.035);
+  }
+  .javani .product-name {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.36;
+    letter-spacing: -0.018em;
+    font-weight: 660;
+    text-wrap: balance;
+    max-width: 32ch;
+  }
+  .javani .product-meta {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin: 6px 0;
+  }
+  .javani .product-price {
+    font-size: 16px;
+    letter-spacing: -0.025em;
+    margin-bottom: 10px;
+  }
+  .javani .product-price small {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .javani .product-info {
+    align-items: center;
+  }
+  .javani.product .yellow {
+    width: min(100%, 300px);
+  }
+  .javani.product[data-stock="available"] .yellow:disabled {
+    background: #ffde84;
+    color: #59441a;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+  .javani.product[data-stock="out"] .yellow {
+    opacity: 1;
+    background: #f1f2f5;
+    color: #707585;
+  }
+  .javani.product .love:disabled {
+    opacity: 0.88;
+    color: #52566a;
+  }
+  .javani .badge {
+    background: #8dc8ff;
+    position: absolute;
+    pointer-events: none;
+    top: 9px;
+    left: 7px;
+    border-radius: 20px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 650;
+  }
+  .javani .badge[data-available="true"] {
+    background: #dcf59c;
+    color: #334b19;
+  }
+  .javani.product[data-stock="out"] .badge {
+    background: #ffb7af;
+    color: #782d2a;
+  }
+  @container (max-width:155px) {
+    .javani .badge {
+      top: auto;
+      bottom: 6px;
+      font-size: 9px;
+      left: 5px;
+    }
+    .javani .product-name {
+      font-size: 12px;
+    }
+    .javani .product-meta {
+      font-size: 10px;
+    }
+  }
+  .javani .rows article {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+    border-bottom: 1px solid var(--stroke);
+    padding-bottom: 17px;
+  }
+  .javani .rows article > div:first-child {
+    width: 38%;
+    max-width: 185px;
+    flex-shrink: 0;
+  }
+  .javani .rows .product-info {
+    align-items: start;
+    text-align: left;
+  }
+  .javani .rows .product-name {
+    font-size: 16px;
+    margin: 0;
+  }
+  .javani .rows .yellow {
+    max-width: 205px;
+  }
+  .javani.age-section {
+    padding-block: clamp(30px, 5vw, 72px);
+    max-width: 1140px;
+  }
+  .javani.age-section h1 {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 32px;
+    text-align: center;
+  }
+  .javani.age-section h1:before,
+  .javani.age-section h1:after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: var(--stroke);
+  }
+  .javani .age-tile {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    aspect-ratio: 4/5;
+    border-radius: 24px;
+    background: #f4eee5;
+  }
+  .javani .age-photo {
+    position: absolute;
+    inset: 0;
+    background-image: url("./JavaniAges.webp");
+    background-size: 300% auto;
+    transition: transform 0.45s ease;
+  }
+  .javani .age-label {
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fffffff5;
+    border-radius: 15px;
+    padding: 10px 12px 10px 20px;
+    color: var(--navy);
+    font-size: clamp(19px, 2vw, 26px);
+    letter-spacing: -0.035em;
+  }
+  .javani .age-label span {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--gold);
+    width: 42px;
+    height: 42px;
+    transition: 0.25s;
+  }
+  .javani .age-tile:hover .age-photo {
+    transform: scale(1.04);
+  }
+  .javani .age-tile:hover span {
+    color: white;
+    background: var(--navy);
+    transform: rotate(-25deg);
+  }
+  @media (max-width: 767px) {
+    .javani .catalog-heading {
+      padding: 20px 0;
+    }
+    .javani .view-bar {
+      padding: 0 8px 0 14px;
+      margin-bottom: 16px;
+    }
+    .javani .view-option {
+      width: 32px;
+    }
+    .javani .filter-heading {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: white;
+      border-radius: 0;
+      height: 60px;
+      border-bottom: 1px solid var(--stroke);
+    }
+    .javani .filter-heading button {
+      left: 0;
+      padding: 8px;
+    }
+    .javani .filters.fixed {
+      padding-bottom: 0;
+      overscroll-behavior: contain;
+    }
+    .javani .filters summary {
+      padding: 12px 16px;
+      background: var(--pale);
+      margin-inline: -16px;
+    }
+    .javani .filters details {
+      padding: 6px 0 10px;
+      border: none;
+    }
+    .javani .filters .choices label {
+      min-height: 38px;
+      font-size: 14px;
+    }
+    .javani .filter-actions {
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 3;
+      border-top: 1px solid var(--stroke);
+    }
+    .javani .filter-actions button {
+      min-height: 44px;
+      font-size: 13px;
+    }
+    .javani .filter-actions button:first-child {
+      background: var(--pale);
+      color: var(--navy);
+    }
+
+    .javani .products {
+      column-gap: 12px;
+      row-gap: 22px;
+    }
+    .javani .rows .badge {
+      top: auto;
+      bottom: 5px;
+      font-size: 9px;
+    }
+    .javani .rows article {
+      gap: 12px;
+    }
+    .javani .rows .product-name {
+      font-size: 13px;
+    }
+    .javani .rows .product-price {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .javani.age-section h1 {
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .javani .age-tile {
+      aspect-ratio: auto;
+      height: clamp(155px, 42vw, 220px);
+      border-radius: 17px;
+    }
+    .javani .age-tile:nth-child(1) {
+      background: #f6cab2;
+    }
+    .javani .age-tile:nth-child(2) {
+      background: #fcdf9c;
+    }
+    .javani .age-tile:nth-child(3) {
+      background: #b5d1df;
+    }
+    .javani .age-photo {
+      left: auto;
+      right: 0;
+      width: min(55%, 310px);
+      background-position-y: 35% !important;
+      mask-image: linear-gradient(90deg, transparent, black 18%);
+    }
+    .javani .age-label {
+      inset: 0 auto 0 7%;
+      padding: 0;
+      flex-direction: column;
+      align-items: start;
+      justify-content: center;
+      gap: 13px;
+      background: transparent;
+      font-size: 22px;
+    }
+    .javani .age-label span {
+      background: #fff;
+      width: 36px;
+      height: 36px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .javani *,
+    .javani *::before,
+    .javani *::after {
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  .javani.categories {
+    max-width: 1040px;
+  }
+  .javani .category-grid {
+    overflow: hidden;
+    border: 1px solid var(--stroke);
+    border-radius: 16px;
+    background: #fff;
+  }
+  .javani .category-head,
+  .javani .category-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15% 195px;
+    align-items: center;
+    gap: 14px;
+    min-height: 54px;
+    padding: 6px 22px;
+  }
+  .javani .category-head {
+    background: var(--navy);
+    color: white;
+    font-weight: 650;
+    font-size: 13px;
+    min-height: 49px;
+  }
+  .javani .category-head span:nth-child(2) {
+    text-align: center;
+  }
+  .javani .category-head span:last-child {
+    text-align: right;
+    padding-right: 8px;
+  }
+  .javani .category-row + .category-row {
+    border-top: 1px solid var(--stroke);
+  }
+  .javani .category-row.root {
+    background: var(--pale);
+    font-weight: 700;
+  }
+  .javani .category-row a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-wrap: anywhere;
+    width: fit-content;
+    padding-block: 6px;
+  }
+  .javani .category-row a svg,
+  .javani .category-notice svg {
+    flex: none;
+  }
+  .javani .category-row.root a svg {
+    fill: #ffdc7d;
+    color: #bd8925;
+    stroke-width: 1.5;
+  }
+  .javani .category-row.sub a {
+    padding-left: 26px;
+  }
+  .javani .category-row.sub a svg {
+    color: #a6adb9;
+  }
+  .javani .category-row:hover {
+    background: #fffbef;
+  }
+  .javani .row-count {
+    justify-self: center;
+    padding: 3px 10px;
+    border-radius: 8px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .javani .root .row-count {
+    background: #fff;
+    border: 1px solid var(--stroke);
+  }
+  .javani .row-actions {
+    display: flex;
+    justify-content: end;
+    gap: 4px;
+  }
+  .javani .row-actions button {
+    height: 36px;
+    width: 36px;
+    display: grid;
+    place-items: center;
+  }
+  .javani .row-actions button:nth-child(3) {
+    margin-left: 11px;
+  }
+  .javani .row-actions button:last-child:hover:not(:disabled) {
+    color: #9e3434;
+    background: #ffebeb;
+  }
+  .javani .row-actions button:disabled {
+    opacity: 0.24;
+  }
+  .javani .category-form {
+    padding: 18px;
+    display: flex;
+    align-items: end;
+    gap: 15px;
+    background: #f7f7fa;
+    border-radius: 16px;
+    margin-block: 16px;
+    flex-wrap: wrap;
+  }
+  .javani .category-form label {
+    font-weight: 600;
+    flex: 1 1 220px;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .javani .category-form .field {
+    display: block;
+    width: 100%;
+    font-weight: 450;
+    margin-top: 7px;
+    font-size: 15px;
+    height: 44px;
+  }
+  .javani .category-form button {
+    min-height: 44px;
+  }
+  .javani .category-form b {
+    flex: auto;
+    align-self: center;
+  }
+  .javani .category-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    background: #fff5d7;
+    margin: 12px 0;
+  }
+  .javani .delete-confirm {
+    border-radius: 24px;
+    background: #af3131;
+    padding: 0 18px;
+    color: #fff;
+  }
+  .javani .delete-confirm:hover:not(:disabled) {
+    color: #fff;
+    background: #902929;
+  }
+  @media (max-width: 700px) {
+    .javani .category-head,
+    .javani .category-row {
+      grid-template-columns: minmax(0, 1fr) 55px 135px;
+      gap: 4px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+    .javani .category-row a {
+      gap: 5px;
+    }
+    .javani .category-row.sub a {
+      padding-left: 3px;
+    }
+    .javani .row-actions {
+      gap: 0;
+    }
+    .javani .row-actions button {
+      width: 33px;
+      height: 42px;
+    }
+    .javani .row-actions button:nth-child(3) {
+      margin: 0;
+    }
+    .javani .category-head {
+      font-size: 12px;
+    }
+    .javani .category-form label {
+      flex-basis: 100%;
+    }
+  }
+  @media (max-width: 410px) {
+    .javani .category-row,
+    .javani .category-head {
+      grid-template-columns: minmax(0, 1fr) 54px;
+      gap: 2px;
+      padding: 9px 14px;
+    }
+    .javani .category-head span:last-child {
+      display: none;
+    }
+    .javani .category-row.sub a {
+      padding-left: 14px;
+    }
+    .javani .row-actions {
+      grid-column: 1/-1;
+      justify-content: space-between;
+      margin: 0 -6px;
+    }
+    .javani .row-actions button {
+      width: 44px;
+      height: 38px;
+    }
+    .javani .row-actions button:nth-child(3) {
+      margin-left: auto;
+    }
+    .javani .category-row a {
+      font-size: 14px;
+    }
+  }
+}

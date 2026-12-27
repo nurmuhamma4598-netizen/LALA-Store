@@ -9,6 +9,7 @@ import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom'
 import { FiLock, FiShieldOff } from 'react-icons/fi'
 import {
   addWishlistItem,
+  authenticateUser,
   createUser,
   getUserById,
   getUsers,
@@ -16,26 +17,37 @@ import {
   removeWishlistItem,
   setApiBase,
   updateUser,
+  verifyUserPassword,
 } from '../api/xojakbarApi.js'
+import { createSignedSession, sanitizeUser, verifySignedSession } from '../utils/security.js'
 import { XoLoader } from '../components/SharedUI.jsx'
 import { AuthContext, useAuth } from './useAuth.js'
 
 const SESSION_KEY = 'lala_store_xo_session_v1'
 
-function readStoredSession() {
+async function readStoredSession() {
   try {
     const localRaw = localStorage.getItem(SESSION_KEY)
-    if (localRaw) return { ...JSON.parse(localRaw), remember: true }
+    if (localRaw) {
+      const parsed = JSON.parse(localRaw)
+      if (await verifySignedSession(parsed)) return { ...parsed, remember: true }
+      localStorage.removeItem(SESSION_KEY)
+    }
     const sessionRaw = sessionStorage.getItem(SESSION_KEY)
-    if (sessionRaw) return { ...JSON.parse(sessionRaw), remember: false }
+    if (sessionRaw) {
+      const parsed = JSON.parse(sessionRaw)
+      if (await verifySignedSession(parsed)) return { ...parsed, remember: false }
+      sessionStorage.removeItem(SESSION_KEY)
+    }
   } catch {
     // ignore corrupt storage
   }
   return null
 }
 
-function writeStoredSession(user, remember) {
-  const payload = JSON.stringify({ userId: String(user.id) })
+async function writeStoredSession(user, remember) {
+  const signed = await createSignedSession(user)
+  const payload = JSON.stringify(signed)
   if (remember) {
     localStorage.setItem(SESSION_KEY, payload)
     sessionStorage.removeItem(SESSION_KEY)
@@ -48,16 +60,6 @@ function writeStoredSession(user, remember) {
 function clearStoredSession() {
   localStorage.removeItem(SESSION_KEY)
   sessionStorage.removeItem(SESSION_KEY)
-}
-
-function normalizePhone(phone) {
-  return String(phone || '').replace(/\D+/g, '')
-}
-
-function sanitizeUser(u) {
-  if (!u) return null
-  const { password: _password, ...safe } = u
-  return { ...safe, id: String(safe.id) }
 }
 
 function RouterNavigatorSync({ onReady }) {
@@ -121,7 +123,7 @@ export function AuthProvider({ children, apiBase }) {
     if (apiBase) setApiBase(apiBase)
 
     async function hydrate() {
-      const stored = readStoredSession()
+      const stored = await readStoredSession()
       if (!stored?.userId) {
         if (!cancelled) setAuthLoading(false)
         return
@@ -129,7 +131,7 @@ export function AuthProvider({ children, apiBase }) {
       sessionRememberRef.current = Boolean(stored.remember)
       try {
         const dbUser = await getUserById(stored.userId)
-        if (!dbUser || dbUser.blocked) {
+        if (!dbUser || dbUser.blocked || dbUser.role !== stored.role) {
           clearStoredSession()
           if (!cancelled) {
             setUser(null)
@@ -195,29 +197,19 @@ export function AuthProvider({ children, apiBase }) {
 
   const login = useCallback(
     async ({ identifier, password, remember = true }) => {
-      const rawId = String(identifier || '').trim()
-      const lowerId = rawId.toLowerCase()
-      const phoneDigits = normalizePhone(rawId)
+      const result = await authenticateUser(identifier, password)
 
-      const users = await getUsers()
-      const matched = users.find((u) => {
-        const emailMatch = String(u.email || '').trim().toLowerCase() === lowerId
-        const userDigits = normalizePhone(u.phone)
-        const phoneMatch = phoneDigits.length >= 7 && userDigits === phoneDigits
-        return emailMatch || phoneMatch
-      })
-
-      if (!matched || matched.password !== password) {
+      if (!result) {
         throw new Error('Неверный логин или пароль')
       }
 
-      if (matched.blocked) {
+      if (result.blocked) {
         throw new Error('Ваш аккаунт заблокирован. Обратитесь к администратору.')
       }
 
-      const safe = sanitizeUser(matched)
+      const safe = sanitizeUser(result.user)
       sessionRememberRef.current = Boolean(remember)
-      writeStoredSession(safe, remember)
+      await writeStoredSession(safe, remember)
       setUser(safe)
       await loadUserWishlist(safe.id)
       setActiveModal(null)
@@ -252,7 +244,7 @@ export function AuthProvider({ children, apiBase }) {
 
       const safe = sanitizeUser(created)
       sessionRememberRef.current = true
-      writeStoredSession(safe, true)
+      await writeStoredSession(safe, true)
       setUser(safe)
       setWishlist([])
       setActiveModal(null)
@@ -307,7 +299,8 @@ export function AuthProvider({ children, apiBase }) {
       }
 
       if (newPassword) {
-        if (currentRecord.password !== currentPassword) {
+        const validCurrent = await verifyUserPassword(user.id, currentPassword)
+        if (!validCurrent) {
           const err = new Error('Неверный текущий пароль')
           err.field = 'currentPassword'
           throw err

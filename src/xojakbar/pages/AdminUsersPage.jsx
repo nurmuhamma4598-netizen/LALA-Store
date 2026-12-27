@@ -678,8 +678,17 @@ function AdminUsersInner({ basePath = '/admin/users', useUrlParams = false }) {
               return (
                 <div
                   key={u.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => openUserDetail(u.id)}
-                  className={`rounded-2xl border border-[#eef0f3] bg-white p-4 shadow-sm ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      openUserDetail(u.id)
+                    }
+                  }}
+                  aria-label={`Открыть карточку пользователя ${u.name}`}
+                  className={`cursor-pointer rounded-2xl border border-[#eef0f3] bg-white p-4 shadow-sm focus-visible:outline-2 focus-visible:outline-[#f7d05e] ${
                     u.blocked ? 'border-[#ffc9c9] bg-[#fff5f5]/50' : ''
                   }`}
                 >
@@ -716,7 +725,7 @@ function AdminUsersInner({ basePath = '/admin/users', useUrlParams = false }) {
                       disabled={isSelf}
                       className={`h-9 flex-1 rounded-full px-2 text-[11px] font-bold transition disabled:opacity-45 ${
                         u.blocked
-                          ? 'bg-[#f7d05e] text-white'
+                          ? 'bg-[#f7d05e] text-[#483710]'
                           : 'bg-[#e5484d] text-white'
                       }`}
                     >

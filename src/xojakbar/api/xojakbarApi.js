@@ -1,18 +1,29 @@
 import { createSeedDatabase } from '../data/seedData.js'
+import { hashPassword, sanitizeUser, verifyPassword } from '../utils/security.js'
+import { normalizePhone } from '../utils/validation.js'
 
 const STORAGE_KEY = 'lala_store_xo_db_v1'
 const DEFAULT_API_BASE = 'http://localhost:3001'
+const LOCAL_MODE_TTL_MS = 10000
 
 let configuredApiBase = DEFAULT_API_BASE
 let backendModePromise = null
 let activeMode = null // 'remote' | 'local'
+let localModeCheckedAt = 0
 
 export function setApiBase(url) {
   if (url && url !== configuredApiBase) {
     configuredApiBase = url.replace(/\/+$/, '')
     backendModePromise = null
     activeMode = null
+    localModeCheckedAt = 0
   }
+}
+
+export function resetApiModeCache() {
+  backendModePromise = null
+  activeMode = null
+  localModeCheckedAt = 0
 }
 
 export function getApiMode() {
@@ -48,8 +59,11 @@ function nextId(collection) {
   return String(maxNum + 1)
 }
 
-async function detectMode() {
-  if (activeMode) return activeMode
+export async function detectMode() {
+  if (activeMode === 'remote') return 'remote'
+  if (activeMode === 'local' && Date.now() - localModeCheckedAt < LOCAL_MODE_TTL_MS) {
+    return 'local'
+  }
   if (!backendModePromise) {
     backendModePromise = (async () => {
       const controller = new AbortController()
@@ -67,8 +81,10 @@ async function detectMode() {
         // json-server is offline — fall back cleanly to localStorage DB
       } finally {
         clearTimeout(timer)
+        backendModePromise = null
       }
       activeMode = 'local'
+      localModeCheckedAt = Date.now()
       return 'local'
     })()
   }
@@ -99,7 +115,7 @@ function normalizeCollection(result) {
 
 // ---------- USERS ----------
 
-export async function getUsers() {
+async function getRawUsers() {
   const mode = await detectMode()
   if (mode === 'remote') {
     const data = await remoteFetch('/users')
@@ -108,7 +124,7 @@ export async function getUsers() {
   return readLocalDb().users
 }
 
-export async function getUserById(id) {
+async function getRawUserById(id) {
   const targetId = String(id)
   const mode = await detectMode()
   if (mode === 'remote') {
@@ -122,12 +138,52 @@ export async function getUserById(id) {
   return readLocalDb().users.find((u) => String(u.id) === targetId) || null
 }
 
+export async function getUsers() {
+  const users = await getRawUsers()
+  return users.map(sanitizeUser)
+}
+
+export async function getUserById(id) {
+  const user = await getRawUserById(id)
+  return sanitizeUser(user)
+}
+
+export async function authenticateUser(identifier, password) {
+  const rawId = String(identifier || '').trim()
+  const lowerId = rawId.toLowerCase()
+  const phoneDigits = normalizePhone(rawId)
+
+  const users = await getRawUsers()
+  const matched = users.find((u) => {
+    const emailMatch = String(u.email || '').trim().toLowerCase() === lowerId
+    const userDigits = normalizePhone(u.phone)
+    const phoneMatch = phoneDigits.length >= 7 && userDigits === phoneDigits
+    return emailMatch || phoneMatch
+  })
+
+  if (!matched) return null
+  const valid = await verifyPassword(password, matched)
+  if (!valid) return null
+
+  return {
+    user: sanitizeUser(matched),
+    blocked: Boolean(matched.blocked),
+  }
+}
+
+export async function verifyUserPassword(userId, password) {
+  const record = await getRawUserById(userId)
+  if (!record) return false
+  return verifyPassword(password, record)
+}
+
 export async function createUser(payload) {
+  const passwordHash = await hashPassword(payload.password)
   const newUser = {
     name: payload.name.trim(),
     email: payload.email.trim().toLowerCase(),
     phone: (payload.phone || '').trim(),
-    password: payload.password,
+    passwordHash,
     role: payload.role || 'user',
     blocked: Boolean(payload.blocked),
     address: (payload.address || '').trim(),
@@ -136,19 +192,19 @@ export async function createUser(payload) {
 
   const mode = await detectMode()
   if (mode === 'remote') {
-    const existing = await getUsers()
+    const existing = await getRawUsers()
     const created = await remoteFetch('/users', {
       method: 'POST',
       body: JSON.stringify({ id: nextId(existing), ...newUser }),
     })
-    return { ...created, id: String(created.id) }
+    return sanitizeUser(created)
   }
 
   const db = readLocalDb()
   const record = { id: nextId(db.users), ...newUser }
   db.users.push(record)
   writeLocalDb(db)
-  return record
+  return sanitizeUser(record)
 }
 
 export async function updateUser(id, patch) {
@@ -163,6 +219,10 @@ export async function updateUser(id, patch) {
   if (typeof cleanPatch.phone === 'string') {
     cleanPatch.phone = cleanPatch.phone.trim()
   }
+  if (typeof cleanPatch.password === 'string' && cleanPatch.password) {
+    cleanPatch.passwordHash = await hashPassword(cleanPatch.password)
+    delete cleanPatch.password
+  }
 
   const mode = await detectMode()
   if (mode === 'remote') {
@@ -170,7 +230,7 @@ export async function updateUser(id, patch) {
       method: 'PATCH',
       body: JSON.stringify(cleanPatch),
     })
-    return { ...updated, id: String(updated.id) }
+    return sanitizeUser(updated)
   }
 
   const db = readLocalDb()
@@ -180,7 +240,7 @@ export async function updateUser(id, patch) {
   }
   db.users[idx] = { ...db.users[idx], ...cleanPatch }
   writeLocalDb(db)
-  return db.users[idx]
+  return sanitizeUser(db.users[idx])
 }
 
 // ---------- WISHLIST ----------

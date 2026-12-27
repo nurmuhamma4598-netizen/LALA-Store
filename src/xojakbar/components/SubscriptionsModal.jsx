@@ -7,9 +7,8 @@ import {
   upsertSubscriber,
 } from '../api/xojakbarApi.js'
 import { useAuth } from '../context/useAuth.js'
+import { EMAIL_RE } from '../utils/validation.js'
 import { XoModal } from './SharedUI.jsx'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function SubscriptionsModalBody({ user, onClose }) {
   const inRouter = useInRouterContext()

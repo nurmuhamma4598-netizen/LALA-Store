@@ -38,7 +38,7 @@ import {
 function BrandLogo() {
   return (
     <Link to="/catalog" className="inline-flex items-center gap-2.5 text-[#33394F]">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f7d05e] text-white shadow-sm">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f7d05e] text-[#483710] shadow-sm">
         <FiShoppingBag size={20} />
       </span>
       <span className="leading-none">
@@ -142,7 +142,7 @@ function Header() {
                 onClick={() => setDropdownOpen((v) => !v)}
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-[#eef0f3] bg-[#fafafa] px-3 text-sm font-semibold text-[#33394F] transition hover:bg-[#f3f4f6]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f7d05e] text-xs font-bold text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f7d05e] text-xs font-bold text-[#483710]">
                   {String(user.name || 'U').charAt(0).toUpperCase()}
                 </span>
                 <span className="hidden max-w-[130px] truncate sm:inline">

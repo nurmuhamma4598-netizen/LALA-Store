@@ -1,14 +1,8 @@
 import { useRef, useState } from 'react'
 import { FiLogOut, FiUser, FiKey } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
+import { EMAIL_RE, isValidPhone } from '../utils/validation.js'
 import { PasswordInput, XoModal } from './SharedUI.jsx'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function isValidPhone(value) {
-  const digits = value.replace(/\D+/g, '')
-  return digits.length >= 9 && digits.length <= 15
-}
 
 function ProfileModalBody({ user, onClose, initialTab = 'profile' }) {
   const { updateProfile, logout } = useAuth()

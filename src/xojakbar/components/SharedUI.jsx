@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   FiX,
   FiEye,
@@ -9,6 +9,26 @@ import {
   FiRefreshCw,
 } from 'react-icons/fi'
 
+const modalStack = []
+let modalSeq = 0
+let savedBodyOverflow = null
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not(:disabled)',
+  'input:not(:disabled):not([type="hidden"])',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+function getFocusableElements(container) {
+  if (!container) return []
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.offsetParent !== null || el === document.activeElement,
+  )
+}
+
 export function XoModal({
   open,
   onClose,
@@ -18,19 +38,83 @@ export function XoModal({
   children,
   labelledBy = 'xo-modal-title',
 }) {
+  const panelRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
   useEffect(() => {
     if (!open) return undefined
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+
+    const modalId = ++modalSeq
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    if (modalStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+    }
+    modalStack.push(modalId)
+
+    const rafId = window.requestAnimationFrame(() => {
+      const panel = panelRef.current
+      if (!panel) return
+      const focusable = getFocusableElements(panel)
+      const firstInput = focusable.find((el) => !el.classList.contains('xo-modal-close'))
+      ;(firstInput || focusable[0] || panel).focus()
+    })
+
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose?.()
+      if (modalStack[modalStack.length - 1] !== modalId) return
+
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        onCloseRef.current?.()
+        return
+      }
+
+      if (e.key === 'Tab') {
+        const panel = panelRef.current
+        if (!panel) return
+        const focusable = getFocusableElements(panel)
+        if (focusable.length === 0) {
+          e.preventDefault()
+          panel.focus()
+          return
+        }
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        const active = document.activeElement
+        if (e.shiftKey) {
+          if (active === first || !panel.contains(active)) {
+            e.preventDefault()
+            last.focus()
+          }
+        } else if (active === last || !panel.contains(active)) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
-    window.addEventListener('keydown', handleKey)
+
+    window.addEventListener('keydown', handleKey, true)
     return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', handleKey)
+      window.cancelAnimationFrame(rafId)
+      window.removeEventListener('keydown', handleKey, true)
+      const idx = modalStack.lastIndexOf(modalId)
+      if (idx !== -1) modalStack.splice(idx, 1)
+      if (modalStack.length === 0) {
+        document.body.style.overflow = savedBodyOverflow ?? ''
+        savedBodyOverflow = null
+      }
+      if (previousFocus && previousFocus.isConnected) {
+        previousFocus.focus()
+      }
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
@@ -44,7 +128,12 @@ export function XoModal({
         if (e.target === e.currentTarget) onClose?.()
       }}
     >
-      <div className="xo-modal-panel" style={{ maxWidth: `${maxWidth}px` }}>
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="xo-modal-panel outline-none"
+        style={{ maxWidth: `${maxWidth}px` }}
+      >
         <button
           type="button"
           className="xo-modal-close"

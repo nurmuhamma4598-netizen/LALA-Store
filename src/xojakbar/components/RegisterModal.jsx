@@ -1,24 +1,51 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useInRouterContext, Link } from 'react-router-dom'
 import { FiRefreshCw } from 'react-icons/fi'
 import { useAuth } from '../context/useAuth.js'
+import { createCaptchaChallenge, verifyCaptchaInput } from '../utils/security.js'
+import { EMAIL_RE, isValidPhone } from '../utils/validation.js'
 import { PasswordInput, XoModal } from './SharedUI.jsx'
 
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+function drawCaptchaCanvas(canvas, code) {
+  if (!canvas || !code) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
 
-function generateCode() {
-  let out = ''
-  for (let i = 0; i < 6; i += 1) {
-    out += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]
+  const width = canvas.width
+  const height = canvas.height
+  ctx.clearRect(0, 0, width, height)
+
+  ctx.fillStyle = '#f3f4f6'
+  ctx.fillRect(0, 0, width, height)
+
+  for (let i = 0; i < 4; i += 1) {
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(51, 57, 79, 0.18)' : 'rgba(247, 208, 94, 0.45)'
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    ctx.moveTo(Math.random() * 20, Math.random() * height)
+    ctx.lineTo(width - Math.random() * 20, Math.random() * height)
+    ctx.stroke()
   }
-  return out
-}
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  const chars = code.split('')
+  const step = (width - 24) / chars.length
+  chars.forEach((ch, idx) => {
+    ctx.save()
+    const x = 14 + idx * step + step * 0.35
+    const y = height * 0.68 + (Math.random() - 0.5) * 6
+    const angle = (Math.random() - 0.5) * 0.36
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+    ctx.font = 'italic 700 20px Montserrat, monospace'
+    ctx.fillStyle = idx % 2 === 0 ? '#33394F' : '#4a5270'
+    ctx.fillText(ch, 0, 0)
+    ctx.restore()
+  })
 
-function isValidPhone(value) {
-  const digits = value.replace(/\D+/g, '')
-  return digits.length >= 9 && digits.length <= 15
+  for (let i = 0; i < 18; i += 1) {
+    ctx.fillStyle = 'rgba(51, 57, 79, 0.2)'
+    ctx.fillRect(Math.random() * width, Math.random() * height, 2, 2)
+  }
 }
 
 function RegisterModalBody({ onClose }) {
@@ -30,13 +57,24 @@ function RegisterModalBody({ onClose }) {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [captchaCode, setCaptchaCode] = useState(generateCode)
   const [captchaInput, setCaptchaInput] = useState('')
   const [consent, setConsent] = useState(true)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const lockRef = useRef(false)
+  const canvasRef = useRef(null)
+  const captchaChallengeRef = useRef(null)
+
+  const refreshCaptcha = useCallback(async () => {
+    const challenge = await createCaptchaChallenge()
+    captchaChallengeRef.current = { salt: challenge.salt, hash: challenge.hash }
+    drawCaptchaCanvas(canvasRef.current, challenge.code)
+  }, [])
+
+  useEffect(() => {
+    refreshCaptcha()
+  }, [refreshCaptcha])
 
   const clearFieldError = (field) => {
     setErrors((prev) => (prev[field] ? { ...prev, [field]: '' } : prev))
@@ -74,8 +112,6 @@ function RegisterModalBody({ onClose }) {
 
     if (!captchaInput.trim()) {
       next.captchaInput = 'Введите код с картинки'
-    } else if (captchaInput.trim().toUpperCase() !== captchaCode) {
-      next.captchaInput = 'Код введён неверно'
     }
 
     if (!consent) {
@@ -91,6 +127,14 @@ function RegisterModalBody({ onClose }) {
     if (lockRef.current || submitting) return
     setFormError('')
     if (!validate()) return
+
+    const captchaValid = await verifyCaptchaInput(captchaInput, captchaChallengeRef.current)
+    if (!captchaValid) {
+      setErrors((prev) => ({ ...prev, captchaInput: 'Код введён неверно' }))
+      await refreshCaptcha()
+      setCaptchaInput('')
+      return
+    }
 
     lockRef.current = true
     setSubmitting(true)
@@ -108,7 +152,7 @@ function RegisterModalBody({ onClose }) {
       } else {
         setFormError(err?.message || 'Не удалось завершить регистрацию')
       }
-      setCaptchaCode(generateCode())
+      await refreshCaptcha()
       setCaptchaInput('')
     } finally {
       lockRef.current = false
@@ -258,12 +302,18 @@ function RegisterModalBody({ onClose }) {
               {errors.captchaInput && <p className="xo-field-error">{errors.captchaInput}</p>}
             </div>
 
-            <div className="xo-captcha-box" aria-label={`Проверочный код ${captchaCode}`}>
-              <span className="xo-captcha-text">{captchaCode}</span>
+            <div className="xo-captcha-box" aria-label="Изображение с проверочным кодом">
+              <canvas
+                ref={canvasRef}
+                width={156}
+                height={38}
+                className="h-[38px] w-[156px] rounded"
+                aria-hidden="true"
+              />
               <button
                 type="button"
                 onClick={() => {
-                  setCaptchaCode(generateCode())
+                  refreshCaptcha()
                   setCaptchaInput('')
                   clearFieldError('captchaInput')
                 }}

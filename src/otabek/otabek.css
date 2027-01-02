@@ -1,0 +1,90 @@
+/* src/index.css ga ulanadi: @import "./otabek/otabek.css"; */
+@font-face {
+  font-family: "LalaMontserrat";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./fonts/MontserratLatin.woff2) format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "LalaMontserrat";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./fonts/MontserratCyrillic.woff2) format("woff2");
+  unicode-range: U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+@font-face {
+  font-family: "LalaOpenSans";
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(./fonts/OpenSansLatin.woff2) format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "LalaOpenSans";
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(./fonts/OpenSansCyrillic.woff2) format("woff2");
+  unicode-range: U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+
+/* Figma «Lala Store» ranglari va shriftlari */
+@theme {
+  --color-navy: #32374f;
+  --color-sun: #f7d060;
+  --color-sun-dark: #f0c140;
+  --color-fog: #f3f3f3;
+  --color-muted: #7d7f8e;
+  --color-lime: #c9f558;
+  --color-coral: #f55f5f;
+  --color-sky: #59acf5;
+  --color-lilac: #8b87c4;
+  --font-title: "LalaMontserrat", sans-serif;
+  --font-body: "LalaOpenSans", sans-serif;
+}
+
+/* Faqat Otabekning bloklariga tegadi, boshqa sahifalarga emas */
+@layer base {
+  .otabek { font-family: var(--font-body); color: var(--color-navy); }
+  .otabek :is(button, a, select, label) { cursor: pointer; }
+  .otabek button:disabled { cursor: not-allowed; }
+  .otabek :focus-visible { outline: 2px solid var(--color-lilac); outline-offset: 2px; }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 1558px;
+  margin-inline: auto;
+  padding-inline: 14px;
+  @media (width >= 48rem) { padding-inline: 24px; }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-sun);
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  transition: background .2s;
+  &:hover:not(:disabled) { background: var(--color-sun-dark); }
+  &:disabled { background: #d5d6dc; }
+}
+
+@utility field {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--color-fog);
+  padding: 10px 14px;
+  font-size: 16px;
+  &::placeholder { color: #9a9ba6; }
+  &[aria-invalid="true"] { border-color: var(--color-coral); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otabek * { transition: none !important; animation: none !important; }
+}
